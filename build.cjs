@@ -16,18 +16,29 @@ const args=process.argv.slice(2)
 let output='ACC运营看板.html'
 if(args.length&&args.at(-1).toLowerCase().endsWith('.html'))output=args.pop()
 const inputs=args.length?args:['C:/Users/Administrator/AppData/Local/Temp/result_0_169.csv']
-const data=[],errors=[]
+const snapshots=new Map(),errors=[]
 for(const input of inputs){
   if(!fs.existsSync(input))throw Error('找不到输入 CSV：'+input)
   const parsed=Papa.parse(read(input),{header:true,skipEmptyLines:'greedy'})
   if(parsed.errors.length)errors.push(input+': '+JSON.stringify(parsed.errors))
-  for(const row of parsed.data){delete row['Campaign Subtitle'];data.push(row)}
+  const groups=new Map()
+  for(const row of parsed.data){
+    delete row['Campaign Subtitle'];delete row['活动名称']
+    const k=JSON.stringify([row['店铺名']||'默认店铺',row.Date,row.Country,row.Currency,row['Campaign Name'],row['Campaign Start Date'],row['Campaign End Date'],row['Creator Name']?.trim(),row.ASIN])
+    if(!groups.has(k))groups.set(k,[])
+    groups.get(k).push(row)
+  }
+  for(const [k,rows] of groups)snapshots.set(k,rows)
 }
+const data=[...snapshots.values()].flat()
 if(errors.length||!data.length)throw Error(errors.length?errors.join('\n'):'CSV 没有数据行')
-const seen=new Set(),deduped=[]
-for(const row of data){const k=[row.Date,row.Country,row.Currency,row['Campaign Name'],row['Campaign Start Date'],row['Campaign End Date'],row['Creator Name']?.trim(),row.ASIN].join('|');if(!seen.has(k)){seen.add(k);deduped.push(row)}}
-const html=read('view.html').replace('/*parser*/',()=>read('papaparse.min.js')).replace('/*icons*/',()=>JSON.stringify(icons)).replace('/*source*/',()=>JSON.stringify(deduped).replaceAll('<','\\u003c')).replace('/*asinLibrary*/',()=>fs.existsSync('asin-library.json')?read('asin-library.json').replaceAll('<','\\u003c'):'{}').replace('/*app*/',()=>read('app.js'))
+const columns=[...new Set(data.flatMap(Object.keys))]
+const packed=JSON.stringify(data.map(r=>columns.map(k=>r[k]??''))).replaceAll('<','\\u003c')
+const source='(()=>{const columns='+JSON.stringify(columns)+';return '+packed+'.map(values=>Object.fromEntries(columns.map((k,i)=>[k,values[i]])))})()'
+const version=crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex')
+const app=read('app.js').replace("'__ACC_DATA_VERSION__'",()=>JSON.stringify(version)).replace("'__ACC_SOURCE_LOG__'",()=>JSON.stringify(inputs.map(p=>path.basename(p)).join(' + ')+' · '+data.length+' 行'))
+const html=read('view.html').replace('/*parser*/',()=>read('papaparse.min.js')).replace('/*icons*/',()=>JSON.stringify(icons)).replace('/*source*/',()=>source).replace('/*asinLibrary*/',()=>fs.existsSync('asin-library.json')?read('asin-library.json').replaceAll('<','\\u003c'):'{}').replace('/*app*/',()=>app)
 fs.writeFileSync(output,html)
-console.log('rows='+deduped.length+' skipped='+ (data.length-deduped.length)+' bytes='+html.length)}
+console.log('rows='+data.length+' bytes='+Buffer.byteLength(html)+' version='+version)}
 build()
 

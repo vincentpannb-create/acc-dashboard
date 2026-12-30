@@ -6,16 +6,17 @@ if(!/^(19|20)\d\d-\d\d-\d\d$/.test(t)||isNaN(Date.parse(t))||new Date(t).toISOSt
 return t}
 function parseRow(r,source){
 let field=n=>{if(!r[n]?.trim())throw Error('缺少 '+n);return r[n].trim()},val=(n,m=1)=>{let s=field(n);if(!/^-?\d+(\.\d+)?$/.test(s)||!Number.isFinite(+s)||(m===1&&!Number.isSafeInteger(+s)))throw Error(n+' 无效：'+s);return Math.round(+s*m)}
+source=r['店铺名']?.trim()||source
 let name=field('Campaign Name'),start=date(field('Campaign Start Date')),end=date(field('Campaign End Date')),cc=field('Currency').toUpperCase(),region=field('Country')+' · '+cc
-let brand=(name.split('|')[0]||name).replace(/^\s*[^\p{L}\p{N}]*/u,'').replace(/[^\p{L}\p{N}()_-]/gu,' ').trim()||'Unknown'
+let brand=r['品牌名']?.trim()||(name.split('|')[0]||name).replace(/^\s*[^\p{L}\p{N}]*/u,'').replace(/[^\p{L}\p{N}()_-]/gu,' ').trim()||'Unknown'
 if(!/^[A-Z]{3}$/.test(cc))throw Error('币种无效')
 return {source,region,cc,name,brand,start,end,campaign:key([source,region,name,start,end]),d:date(field('Date')),creator:field('Creator Name'),raw:r['Creator Name'],asin:field('ASIN').toUpperCase(),c:val('Clicks'),o:val('Orders'),s:val('Sales',100),p:val('Spend',100),rate:r['Commission Rate'],budget:r['Campaign Budget'],status:r.Status}}
-const seed={rows:sample.map(r=>parseRow(r,'默认店铺')),asinLibrary:asinLibrary||{},log:['result_0_169.csv · 169 行 · 初始数据'],tasks:{},limit:100}
+const seed={rows:sample.map(r=>parseRow(r,'默认店铺')),asinLibrary:asinLibrary||{},version:'__ACC_DATA_VERSION__',log:['__ACC_SOURCE_LOG__'],tasks:{},limit:100}
 let db,st=seed,view=[],prefix='$',tab='pair',reportMode='creator',sort='s',dir=-1,page=0,tableRows=[],pairs=[],plot=[],curr=[],storeOK=false,expanded='',kpi='s'
 const dims=['region','source','campaign','asin','creator'],labels=['全部 Marketplace','全部店铺','全部活动','全部 ASIN','全部 Creator']
 function write(x){return new Promise((resolve,reject)=>{if(!db)return reject(Error('浏览器不支持本地存储'));const t=db.transaction('data','readwrite');t.objectStore('data').put(x,'current');t.oncomplete=resolve;t.onabort=()=>reject(Error('本地保存失败，请检查可用空间'))})}
 async function save(x){await write(x);st=x;$('modal').close()}
-function load(){return new Promise((ok,no)=>{const q=indexedDB.open('ACC_local_1230_'+location.pathname,1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onerror=no;q.onsuccess=()=>{db=q.result;const g=db.transaction('data').objectStore('data').get('current');g.onsuccess=()=>{if(g.result){st=g.result;st.rows=(st.rows||[]).map(r=>r.brand? r : {...r,brand:(String(r.name||'').split('|')[0]||'Unknown').replace(/^\\s*[^\\p{L}\\p{N}]*/u,'').replace(/[^\\p{L}\\p{N}()_-]/gu,' ').trim()||'Unknown'})};storeOK=true;ok()};g.onerror=no}})}
+function load(){return new Promise((ok,no)=>{const q=indexedDB.open('ACC_local_1230_'+location.pathname,1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onerror=no;q.onsuccess=()=>{db=q.result;const g=db.transaction('data').objectStore('data').get('current');g.onsuccess=()=>{if(g.result){st={...seed,tasks:g.result.tasks||{},limit:g.result.limit??seed.limit}};storeOK=true;ok()};g.onerror=no}})}
 function options(id,arr,txt,blank){let sel=$(id),old=sel.value;sel.replaceChildren();if(blank)sel.add(new Option(blank,''));for(const v of arr)sel.add(new Option(txt(v),v));if(arr.includes(old))sel.value=old}
 function top10(rows,f){return groups(rows,r=>r[f]).sort((a,b)=>b.s-a.s).slice(0,10).map(x=>x.k)}
 function init(region=''){
@@ -97,8 +98,7 @@ function download(){let head=['Date','Country','Status','Currency','Campaign Nam
 function wire(){
 $('brand').innerHTML=I.ChartNoAxesCombined+'<span>ACC 运营看板</span><small>Amazon Creator Connections</small>';let now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');$('tools').innerHTML='<span class="update-time">数据更新时间：'+today+'</span>';$('reset').innerHTML=I.RotateCcw
 $('source').add(new Option('全部店铺',''));$('source').add(new Option('默认店铺','默认店铺'));$('region').add(new Option('全部国家/币种',''));$('campaign').add(new Option('全部活动',''));$('asin').add(new Option('全部 ASIN',''));$('creator').add(new Option('全部 Creator',''))
-$('source').onchange=()=>{cascade(0)};$('region').onchange=()=>{cascade(1)};$('campaign').onchange=()=>{cascade(2)};$('asin').onchange=()=>{cascade(3)};$('creator').onchange=()=>{cascade(4)}
-$('source').onchange=()=>{let v=$('source').value;curr=st.rows.filter(r=>!v||r.source===v);init()};$('region').onchange=()=>{let v=$('region').value;curr=st.rows.filter(r=>!v||r.region===v);cascade(1)};$('campaign').onchange=()=>{let v=$('campaign').value;curr=st.rows.filter(r=>!v||r.campaign===v);cascade(2)};$('asin').onchange=()=>{let v=$('asin').value;curr=st.rows.filter(r=>!v||r.asin===v);cascade(3)};$('creator').onchange=()=>{let v=$('creator').value;curr=st.rows.filter(r=>!v||r.creator===v);cascade(4)}
+dims.forEach((f,i)=>{$(f).onchange=()=>{page=0;expanded='';cascade(i)}})
 $('from').onchange=render;$('to').onchange=render;$('search').oninput=()=>{page=0;render()};$('reset').onclick=()=>{init()};$('week').onclick=()=>{let d=new Date(),to=d.toISOString().slice(0,10),from=new Date(d-6*864e5).toISOString().slice(0,10);$('from').value=from;$('to').value=to;render()}
 $('stats').onclick=e=>{let b=e.target.closest('[data-kpi]');if(b){kpi=b.dataset.kpi;render()}}
 $('reportTabs').onclick=e=>{let b=e.target.closest('[data-report]');if(!b)return;if(['creator','product','performance','brand'].includes(b.dataset.report)){reportMode=b.dataset.report;tab=reportMode==='brand'?'brand':'pair';page=0;expanded='';render()}}

@@ -13,6 +13,7 @@ if (-not $node) { $node = 'C:\Users\Administrator\.cache\codex-runtimes\codex-pr
 Write-Host ('正在合并 ' + $files.Count + ' 个 CSV 文件。')
 & $node (Join-Path $root 'build.cjs') @($files.FullName) $out
 if ($LASTEXITCODE -ne 0) { throw '看板生成失败。请把错误信息发给我。' }
+Copy-Item -LiteralPath $out -Destination (Join-Path $root 'index.html') -Force
 Write-Host ('已更新：' + $out)
-Write-Host '下一步：把 ACC运营看板.html 上传到 GitHub，公开网址会更新。'
+Write-Host '下一步：把 index.html 和 ACC运营看板.html 上传到 GitHub，公开网址会更新。'
 Read-Host '按 Enter 退出'
