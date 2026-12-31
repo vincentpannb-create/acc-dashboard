@@ -26,12 +26,13 @@ function openDatePicker(target,anchor){pickerTarget=target;pickerMonth=($(target
 function closeDatePicker(){let p=$('datePicker');if(p)p.hidden=true;pickerTarget=''}
 function top10(rows,f){return groups(rows,r=>r[f]).sort((a,b)=>b.s-a.s).slice(0,10).map(x=>x.k)}
 function init(region=''){
-dims.forEach(x=>$(x).value='');options('region',top10(st.rows,'region'),x=>x,labels[0]);if(region)$('region').value=region;cascade(0)}
+dims.forEach(x=>$(x).value='');$('year').value='';options('region',top10(st.rows,'region'),x=>x,labels[0]);options('year',uniq(st.rows,r=>r.d.slice(0,4)).sort((a,b)=>b.localeCompare(a)),x=>x,'全部年份');if(region)$('region').value=region;cascade(0)}
 function cascade(i){
 let a=st.rows
 dims.forEach((f,j)=>{if(j>i){$(f).value='';options(f,top10(a,f),v=>{if(f!=='campaign')return v;let [s,,n,b,e]=JSON.parse(v);return n+' · '+s+' · '+b+' 至 '+e},labels[j])}
 if($(f).value)a=a.filter(r=>r[f]===$(f).value)})
 curr=a;let dates=uniq(a,r=>r.d)
+$('year').value=''
 $('from').value=dates[0]||'';$('to').value=dates.at(-1)||'';render()}
 function groups(rows,get){let g=new Map()
 for(const r of rows){let k=get(r);if(!g.has(k))g.set(k,{k,r,c:0,o:0,p:0,s:0});let a=g.get(k);for(const f of ['c','o','p','s'])a[f]+=r[f]}
@@ -106,10 +107,11 @@ function wire(){
 $('brand').innerHTML=I.ChartNoAxesCombined+'<span>ACC 运营看板</span><small>Amazon Creator Connections</small>';let now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');$('tools').innerHTML='<span class="update-time">数据更新时间：'+today+'</span>';$('reset').innerHTML=I.RotateCcw
 $('source').add(new Option('全部店铺',''));$('source').add(new Option('默认店铺','默认店铺'));$('region').add(new Option('全部国家/币种',''));$('asin').add(new Option('全部 ASIN',''));$('creator').add(new Option('全部 Creator',''))
 dims.forEach((f,i)=>{$(f).onchange=()=>{page=0;expanded='';cascade(i)}})
+$('year').onchange=()=>{let y=$('year').value;if(!y){cascade(dims.length);return}let dates=curr.filter(r=>r.d.slice(0,4)===y).map(r=>r.d).sort();$('from').value=dates[0]||'';$('to').value=dates.at(-1)||'';page=0;expanded='';render()}
 $('filters').onclick=e=>{let b=e.target.closest('.date-box');if(!b&&e.target.closest('.filter-cell.date'))b=$('fromButton');if(b)openDatePicker(b.dataset.dateTarget,b)}
-$('datePicker').onclick=e=>{e.stopPropagation();let n=e.target.closest('[data-nav]');if(n){let [y,m]=pickerMonth.split('-').map(Number),d=new Date(Date.UTC(y,m-1+Number(n.dataset.nav),1));pickerMonth=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');renderDatePicker();return}let day=e.target.closest('[data-date]');if(day&&pickerTarget){$(pickerTarget).value=day.dataset.date;closeDatePicker();render()}}
+$('datePicker').onclick=e=>{e.stopPropagation();let n=e.target.closest('[data-nav]');if(n){let [y,m]=pickerMonth.split('-').map(Number),d=new Date(Date.UTC(y,m-1+Number(n.dataset.nav),1));pickerMonth=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');renderDatePicker();return}let day=e.target.closest('[data-date]');if(day&&pickerTarget){$(pickerTarget).value=day.dataset.date;$('year').value='';closeDatePicker();render()}}
 document.addEventListener('click',e=>{if(!e.target.closest('.date-box')&&!e.target.closest('#datePicker'))closeDatePicker()})
-$('from').onchange=render;$('to').onchange=render;$('search').oninput=()=>{page=0;render()};$('reset').onclick=()=>{init()};$('week').onclick=()=>{let d=new Date(),to=d.toISOString().slice(0,10),from=new Date(d-6*864e5).toISOString().slice(0,10);$('from').value=from;$('to').value=to;render()}
+$('from').onchange=()=>{$('year').value='';render()};$('to').onchange=()=>{$('year').value='';render()};$('search').oninput=()=>{page=0;render()};$('reset').onclick=()=>{init()};$('week').onclick=()=>{let d=new Date(),to=d.toISOString().slice(0,10),from=new Date(d-6*864e5).toISOString().slice(0,10);$('year').value='';$('from').value=from;$('to').value=to;render()}
 $('stats').onclick=e=>{let b=e.target.closest('[data-kpi]');if(b){kpi=b.dataset.kpi;render()}}
 $('reportTabs').onclick=e=>{let b=e.target.closest('[data-report]');if(!b)return;if(['creator','product','performance','brand'].includes(b.dataset.report)){reportMode=b.dataset.report;tab=reportMode==='brand'?'brand':'pair';page=0;expanded='';render()}}
 $('tabs').onclick=e=>{let b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;page=0;expanded='';render()}};$('grid').onclick=e=>{let d=e.target.closest('[data-detail]');if(d){detail(d.dataset.detail);return}let b=e.target.closest('.expand');if(b){expanded=expanded===b.dataset.key?'':b.dataset.key;render()}};$('foot').onclick=e=>{if(e.target.id==='prev'){page--;expanded='';render()}if(e.target.id==='next'){page++;expanded='';render()}}
