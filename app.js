@@ -14,14 +14,14 @@ if(!/^[A-Z]{3}$/.test(cc))throw Error('币种无效')
 return {source,region,cc,name,brand,start,end,campaign:key([source,region,name,start,end]),d:date(field('Date')),creator:field('Creator Name'),raw:r['Creator Name'],asin:field('ASIN').toUpperCase(),c:val('Clicks'),o:val('Orders'),s:val('Sales',100),p:val('Spend',100),rate:r['Commission Rate'],budget:r['Campaign Budget'],status:r.Status}}
 const seed={rows:sample.map(r=>parseRow(r,'默认店铺')),asinLibrary:asinLibrary||{},version:'__ACC_DATA_VERSION__',log:['__ACC_SOURCE_LOG__'],tasks:{},limit:100}
 let db,st=seed,view=[],prefix='$',tab='pair',reportMode='creator',sort='s',dir=-1,page=0,tableRows=[],pairs=[],plot=[],curr=[],storeOK=false,expanded='',kpi='s'
-const dims=['region','source','campaign','asin','creator'],labels=['全部 Marketplace','全部店铺','全部活动','全部 ASIN','全部 Creator']
+const dims=['region','source','asin','creator'],labels=['全部 Marketplace','全部店铺','全部 ASIN','全部 Creator']
 function write(x){return new Promise((resolve,reject)=>{if(!db)return reject(Error('浏览器不支持本地存储'));const t=db.transaction('data','readwrite');t.objectStore('data').put(x,'current');t.oncomplete=resolve;t.onabort=()=>reject(Error('本地保存失败，请检查可用空间'))})}
 async function save(x){await write(x);st=x;$('modal').close()}
 function load(){return new Promise((ok,no)=>{const q=indexedDB.open('ACC_local_1230_'+location.pathname,1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onerror=no;q.onsuccess=()=>{db=q.result;const g=db.transaction('data').objectStore('data').get('current');g.onsuccess=()=>{if(g.result){st={...seed,tasks:g.result.tasks||{},limit:g.result.limit??seed.limit}};storeOK=true;ok()};g.onerror=no}})}
 function options(id,arr,txt,blank){let sel=$(id),old=sel.value;sel.replaceChildren();if(blank)sel.add(new Option(blank,''));for(const v of arr)sel.add(new Option(txt(v),v));if(arr.includes(old))sel.value=old}
 function top10(rows,f){return groups(rows,r=>r[f]).sort((a,b)=>b.s-a.s).slice(0,10).map(x=>x.k)}
 function init(region=''){
-dims.forEach(x=>$(x).value='');options('region',top10(st.rows,'region'),x=>x,labels[0]);if(region)$('region').value=region;options('currency',uniq(st.rows,r=>r.cc),x=>x,'全部币种');cascade(0)}
+dims.forEach(x=>$(x).value='');options('region',top10(st.rows,'region'),x=>x,labels[0]);if(region)$('region').value=region;cascade(0)}
 function cascade(i){
 let a=st.rows
 dims.forEach((f,j)=>{if(j>i){$(f).value='';options(f,top10(a,f),v=>{if(f!=='campaign')return v;let [s,,n,b,e]=JSON.parse(v);return n+' · '+s+' · '+b+' 至 '+e},labels[j])}
@@ -56,7 +56,7 @@ let [reportTitle,reportSubtitle]=titles[reportMode]||titles.creator
 $('reportTitle').textContent=reportTitle
 $('reportSubtitle').textContent=reportSubtitle+' · Amazon Creator Connections'
 $('reportTabs').querySelectorAll('[data-report]').forEach(b=>b.classList.toggle('on',b.dataset.report===reportMode))
-$('scope').textContent=num(view.length)+' 条明细   ·   '+uniq(view,r=>r.campaign).length+' 个活动   ·   '+m+' 个 ASIN   ·   '+n+' 个 Creator 名称'
+if($('scope'))$('scope').textContent=num(view.length)+' 条明细   ·   '+uniq(view,r=>r.campaign).length+' 个活动   ·   '+m+' 个 ASIN   ·   '+n+' 个 Creator 名称'
 $('salesToggle').style.display=reportMode==='creator'?'flex':'none'
 $('stats').innerHTML=kpiDefs.map(([ic,l,m])=>'<div><button type="button" class="'+(kpi===m?'active':'')+'" data-kpi="'+m+'" aria-pressed="'+(kpi===m)+'"><span>'+I[ic]+l+'</span><b>'+(view.length?metricText(a,m):'—')+'</b></button></div>').join('')
 
@@ -98,7 +98,7 @@ let tk=key([tab,k]);$('taskState').value=st.tasks[tk]?.state||'待跟进';$('tas
 function download(){let head=['Date','Country','Status','Currency','Campaign Name','Campaign Start Date','Campaign End Date','Commission Rate','Campaign Budget','Creator Name','ASIN','Spend','Clicks','Orders','Sales'];let lines=[head.join(',')].concat(st.rows.map(r=>[r.d,r.region.split(' · ')[0],r.status,r.cc,r.name,r.start,r.end,r.rate,r.budget,r.raw,r.asin,r.p/100,r.c,r.o,r.s/100].map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\\r\\n')],{type:'text/csv;charset=utf-8'}));a.download='acc-dashboard-data.csv';a.click();URL.revokeObjectURL(a.href)}
 function wire(){
 $('brand').innerHTML=I.ChartNoAxesCombined+'<span>ACC 运营看板</span><small>Amazon Creator Connections</small>';let now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');$('tools').innerHTML='<span class="update-time">数据更新时间：'+today+'</span>';$('reset').innerHTML=I.RotateCcw
-$('source').add(new Option('全部店铺',''));$('source').add(new Option('默认店铺','默认店铺'));$('region').add(new Option('全部国家/币种',''));$('campaign').add(new Option('全部活动',''));$('asin').add(new Option('全部 ASIN',''));$('creator').add(new Option('全部 Creator',''))
+$('source').add(new Option('全部店铺',''));$('source').add(new Option('默认店铺','默认店铺'));$('region').add(new Option('全部国家/币种',''));$('asin').add(new Option('全部 ASIN',''));$('creator').add(new Option('全部 Creator',''))
 dims.forEach((f,i)=>{$(f).onchange=()=>{page=0;expanded='';cascade(i)}})
 $('from').onchange=render;$('to').onchange=render;$('search').oninput=()=>{page=0;render()};$('reset').onclick=()=>{init()};$('week').onclick=()=>{let d=new Date(),to=d.toISOString().slice(0,10),from=new Date(d-6*864e5).toISOString().slice(0,10);$('from').value=from;$('to').value=to;render()}
 $('stats').onclick=e=>{let b=e.target.closest('[data-kpi]');if(b){kpi=b.dataset.kpi;render()}}
