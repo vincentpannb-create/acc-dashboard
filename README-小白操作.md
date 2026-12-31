@@ -14,7 +14,7 @@
 2. Repository name 填 `acc-dashboard`。
 3. 选择 **Public**，点击 **Create repository**。
 4. 在仓库页面点击 **Add file → Upload files**。
-5. 上传 `index.html` 和 `ACC运营看板.html`，点击 **Commit changes**。
+5. 上传 `index.html`、`ACC运营看板.html` 和 `acc-data.js`，点击 **Commit changes**。
 6. 打开仓库的 **Settings → Pages**。
 7. 在 **Build and deployment** 里选择 **Deploy from a branch**。
 8. Branch 选择 `main`，文件夹选择 `/ (root)`，点击 **Save**。
@@ -37,12 +37,12 @@
 3. 双击 `一键更新看板.ps1`。
 4. 脚本会合并 `日数据` 中的全部 CSV，保留单个导出中的全部记录；跨文件同一日/活动/Creator/ASIN 组合以文件名排序靠后的文件为准。生成 `ACC运营看板.html` 并同步到 `index.html`。
 5. 回到 GitHub 仓库，点击 **Add file → Upload files**。
-6. 上传新的 `index.html` 和 `ACC运营看板.html`，点击 **Commit changes**。
+6. 上传新的 `index.html`、`ACC运营看板.html` 和 `acc-data.js`，点击 **Commit changes**。
 7. 等待网页自动更新，刷新公开网址即可。
 
 ## 重要说明
 
-当前看板把数据打包在网页文件里，所以每次数据更新后都要重新生成并上传 HTML。浏览器里的“导入日数据”适合本地检查；团队看到的公开网页不会自动读取你电脑里的文件。不要把原始 CSV 上传到公开仓库；`.gitignore` 已经把 CSV 排除。
+当前看板把数据打包在 `acc-data.js`，页面 HTML 负责界面和逻辑，所以每次数据更新后要重新生成并同时上传 `index.html`、`ACC运营看板.html`、`acc-data.js`。浏览器里的“导入日数据”适合本地检查；团队看到的公开网页不会自动读取你电脑里的文件。不要把原始 CSV 上传到公开仓库；`.gitignore` 已经把 CSV 排除。
 
 如果以后希望每天上传 CSV 后自动更新网址，需要再增加 GitHub Actions 或一个数据后台。第一阶段先按上面的 5 步操作，最容易理解，也最容易排查问题。
 
