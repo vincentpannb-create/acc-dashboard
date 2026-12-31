@@ -7,8 +7,9 @@ return t}
 function parseRow(r,source){
 let field=n=>{if(!r[n]?.trim())throw Error('缺少 '+n);return r[n].trim()},val=(n,m=1)=>{let s=field(n);if(!/^-?\d+(\.\d+)?$/.test(s)||!Number.isFinite(+s)||(m===1&&!Number.isSafeInteger(+s)))throw Error(n+' 无效：'+s);return Math.round(+s*m)}
 source=r['店铺名']?.trim()||source
+let storeKey=source.toUpperCase()
 let name=field('Campaign Name'),start=date(field('Campaign Start Date')),end=date(field('Campaign End Date')),cc=field('Currency').toUpperCase(),region=field('Country')+' · '+cc
-let brand=r['店铺名']?.trim()==='AMZ11-US'?'DIYtoolifz':r['品牌名']?.trim()||(name.split('|')[0]||name).replace(/^\s*[^\p{L}\p{N}]*/u,'').replace(/[^\p{L}\p{N}()_-]/gu,' ').trim()||'Unknown'
+let brand=({ 'AMZ5-US':'Ecarke','HK5-US':'Ecarke','AMZ8-US':'Livowalny','HK8-US':'Livowalny','AMZ11-US':'DIYtoolifz','HK11-US':'DIYtoolifz' }[storeKey])||r['品牌名']?.trim()||(name.split('|')[0]||name).replace(/^\s*[^\p{L}\p{N}]*/u,'').replace(/[^\p{L}\p{N}()_-]/gu,' ').trim()||'Unknown'
 if(!/^[A-Z]{3}$/.test(cc))throw Error('币种无效')
 return {source,region,cc,name,brand,start,end,campaign:key([source,region,name,start,end]),d:date(field('Date')),creator:field('Creator Name'),raw:r['Creator Name'],asin:field('ASIN').toUpperCase(),c:val('Clicks'),o:val('Orders'),s:val('Sales',100),p:val('Spend',100),rate:r['Commission Rate'],budget:r['Campaign Budget'],status:r.Status}}
 const seed={rows:sample.map(r=>parseRow(r,'默认店铺')),asinLibrary:asinLibrary||{},version:'__ACC_DATA_VERSION__',log:['__ACC_SOURCE_LOG__'],tasks:{},limit:100}
