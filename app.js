@@ -19,6 +19,7 @@ function write(x){return new Promise((resolve,reject)=>{if(!db)return reject(Err
 async function save(x){await write(x);st=x;$('modal').close()}
 function load(){return new Promise((ok,no)=>{const q=indexedDB.open('ACC_local_1230_'+location.pathname,1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onerror=no;q.onsuccess=()=>{db=q.result;const g=db.transaction('data').objectStore('data').get('current');g.onsuccess=()=>{if(g.result){st={...seed,tasks:g.result.tasks||{},limit:g.result.limit??seed.limit}};storeOK=true;ok()};g.onerror=no}})}
 function options(id,arr,txt,blank){let sel=$(id),old=sel.value;sel.replaceChildren();if(blank)sel.add(new Option(blank,''));for(const v of arr)sel.add(new Option(txt(v),v));if(arr.includes(old))sel.value=old}
+function syncDateButtons(){for(const id of ['from','to']){let input=$(id),text=$(id+'Text');if(input&&text)text.textContent=input.value?input.value.replaceAll('-','/'):(id==='from'?'开始日期':'结束日期')}}
 function top10(rows,f){return groups(rows,r=>r[f]).sort((a,b)=>b.s-a.s).slice(0,10).map(x=>x.k)}
 function init(region=''){
 dims.forEach(x=>$(x).value='');options('region',top10(st.rows,'region'),x=>x,labels[0]);if(region)$('region').value=region;cascade(0)}
@@ -45,6 +46,7 @@ return '<tr class="expand-row"><td colspan="8"><div class="nested-title">'+(tab=
 }
 function render(){
 let lo=$('from').value,hi=$('to').value
+syncDateButtons()
 view=curr.filter(r=>(!lo||r.d>=lo)&&(!hi||r.d<=hi));prefix=curr[0]?.cc==='USD'?'$':(curr[0]?.cc||'')+' '
 let a=total(view),n=uniq(view,r=>r.creator).length,m=uniq(view,r=>r.asin).length
 let performanceMode=reportMode==='performance'
