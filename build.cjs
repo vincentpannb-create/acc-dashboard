@@ -40,7 +40,7 @@ const packed=JSON.stringify(data.map(r=>columns.map(k=>r[k]??''))).replaceAll('<
 fs.writeFileSync('acc-data.js','window.ACC_DATA=(()=>{const columns='+JSON.stringify(columns)+';return '+packed+'.map(values=>Object.fromEntries(columns.map((k,i)=>[k,values[i]])))})()')
 const version=crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex')
 const app=read('app.js').replace("'__ACC_DATA_VERSION__'",()=>JSON.stringify(version)).replace("'__ACC_SOURCE_LOG__'",()=>JSON.stringify(inputs.map(p=>path.basename(p)).join(' + ')+' · '+data.length+' 行'))
-const html=read('view.html').replace('/*parser*/',()=>read('papaparse.min.js')).replace('/*icons*/',()=>JSON.stringify(icons)).replace('/*asinLibrary*/',()=>fs.existsSync('asin-library.json')?read('asin-library.json').replaceAll('<','\\u003c'):'{}').replace('/*app*/',()=>app)
+const html=read('view.html').replace('__ACC_DATA_VERSION__',version).replace('/*parser*/',()=>read('papaparse.min.js')).replace('/*icons*/',()=>JSON.stringify(icons)).replace('/*asinLibrary*/',()=>fs.existsSync('asin-library.json')?read('asin-library.json').replaceAll('<','\\u003c'):'{}').replace('/*app*/',()=>app)
 fs.writeFileSync(output,html)
 console.log('rows='+data.length+' bytes='+Buffer.byteLength(html)+' version='+version)}
 build()
