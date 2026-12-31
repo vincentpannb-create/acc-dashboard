@@ -77,8 +77,8 @@ let lo=$('from').value,hi=$('to').value
 syncDateButtons()
 view=curr.filter(r=>(!lo||r.d>=lo)&&(!hi||r.d<=hi));prefix=curr[0]?.cc==='USD'?'$':(curr[0]?.cc||'')+' '
 let a=total(view),n=uniq(view,r=>r.creator).length,m=uniq(view,r=>r.asin).length
-let performanceMode=reportMode==='performance'
-$('performancePanel').style.display=performanceMode?'block':'none'
+let performanceMode=reportMode==='performance',targetTrend=(reportMode==='product'&&$('asin').value)||(reportMode==='creator'&&$('creator').value),showTrend=performanceMode||targetTrend
+$('performancePanel').style.display=showTrend?'block':'none'
 $('salesPanel').style.display=performanceMode?'none':'block'
 $('breakdownPanel').style.display=performanceMode?'none':'block'
 let titles={creator:['Creator Report','ACC creator performance report'],product:['Product Report','ACC product performance report'],performance:['Performance Report','ACC performance trend report'],brand:['Brand Report','ACC brand performance report']}
@@ -90,16 +90,16 @@ if($('scope'))$('scope').textContent=num(view.length)+' 条明细   ·   '+uniq(
 $('salesToggle').style.display=reportMode==='creator'?'flex':'none'
 $('stats').innerHTML=kpiDefs.map(([ic,l,m])=>'<div><button type="button" class="'+(kpi===m?'active':'')+'" data-kpi="'+m+'" aria-pressed="'+(kpi===m)+'"><span>'+I[ic]+l+'</span><b>'+(view.length?metricText(a,m):'—')+'</b></button></div>').join('')
 
-if(performanceMode){
-  let metricLabel=kpiDefs.find(x=>x[2]===kpi)?.[1]||'Sales'; $('performanceMetricTitle').textContent=metricLabel+' trend'; let daily=groups(view,r=>r.d).sort((x,y)=>x.k.localeCompare(y.k)), max=Math.max(1,...daily.map(x=>metricValue(x,kpi))), w=760,h=220,pad={l:42,r:12,t:16,b:34}, sx=(w-pad.l-pad.r)/Math.max(1,daily.length-1), sy=(h-pad.t-pad.b)/max
+if(showTrend){
+  let metricLabel=kpiDefs.find(x=>x[2]===kpi)?.[1]||'Sales'; $('performanceMetricTitle').textContent=performanceMode?metricLabel+' trend':(reportMode==='product'?'ASIN trend':'Creator trend'); let daily=groups(view,r=>r.d).sort((x,y)=>x.k.localeCompare(y.k)), max=Math.max(1,...daily.map(x=>metricValue(x,kpi))), w=760,h=220,pad={l:42,r:12,t:16,b:34}, sx=(w-pad.l-pad.r)/Math.max(1,daily.length-1), sy=(h-pad.t-pad.b)/max
   let pts=daily.map((x,i)=>{let xx=pad.l+i*sx,yy=h-pad.b-metricValue(x,kpi)*sy;return xx+','+yy}).join(' ')
   let labelStep=Math.max(1,Math.ceil(daily.length/8)),marks=daily.map((x,i)=>{let xx=pad.l+i*sx,yy=h-pad.b-metricValue(x,kpi)*sy,label=(i===0||i===daily.length-1||i%labelStep===0)?'<text x="'+xx+'" y="'+(h-10)+'" text-anchor="middle" fill="#617481" font-size="10">'+x.k.slice(5)+'</text>':'';return '<line x1="'+xx+'" y1="'+(h-pad.b)+'" x2="'+xx+'" y2="'+yy+'" stroke="#a7cec8" stroke-width="2"/>'+label}).join('')
   $('performanceChart').innerHTML=daily.length?'<svg class="trend-svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><line x1="'+pad.l+'" y1="'+(h-pad.b)+'" x2="'+(w-pad.r)+'" y2="'+(h-pad.b)+'" stroke="#dbe5e8"/><polyline points="'+pts+'" fill="none" stroke="#087468" stroke-width="2.5"/>'+marks+'<text x="'+pad.l+'" y="'+(pad.t+4)+'" fill="#617481" font-size="10">'+(kpi==='s'||kpi==='p'?'$':kpi==='roas'?'':'')+(kpi==='roas'?max.toFixed(2)+'×':num(Math.round(max)))+'</text></svg>':'<div class="empty">没有符合筛选条件的数据</div>'
   let desc=[...daily].reverse(), rows=desc.map(x=>'<tr><td>'+x.k+'</td><td>'+num(x.c)+'</td><td>'+num(x.o)+'</td><td>'+money(x.s)+'</td><td>'+money(x.p)+'</td><td>'+(x.p?(x.s/x.p).toFixed(2)+'×':'—')+'</td></tr>').join(''), ta=total(view)
   $('dailyGrid').innerHTML='<table><thead><tr><th>Date</th><th>Clicks</th><th>Conversions</th><th>Sales</th><th>Commission</th><th>ROAS</th></tr></thead><tbody>'+rows+'<tr><td><b>Total</b></td><td><b>'+num(ta.c)+'</b></td><td><b>'+num(ta.o)+'</b></td><td><b>'+money(ta.s)+'</b></td><td><b>'+money(ta.p)+'</b></td><td><b>'+(ta.p?(ta.s/ta.p).toFixed(2)+'×':'—')+'</b></td></tr></tbody></table>'
-  $('hint').textContent='Performance 按日汇总当前筛选范围；数据来自 Amazon ACC 原始导出。'
+  $('hint').textContent=performanceMode?'Performance 按日汇总当前筛选范围；数据来自 Amazon ACC 原始导出。':(reportMode==='product'?'当前选定 ASIN 按日汇总当前筛选范围；数据来自 Amazon ACC 原始导出。':'当前选定 Creator 按日汇总当前筛选范围；数据来自 Amazon ACC 原始导出。')
   $('info').textContent='本地数据 · '+st.log.at(-1)+' · 无外部 API、无 OpenAI 依赖 · 最后刷新 '+new Date().toLocaleString('zh-CN',{hour12:false})
-  return
+  if(performanceMode)return
 }
 
 let topField=reportMode==='product'?'asin':reportMode==='brand'?'brand':'creator',metricLabel=kpiDefs.find(x=>x[2]===kpi)?.[1]||'Sales',topSales=groups(view,r=>r[topField]).sort((x,y)=>metricValue(y,kpi)-metricValue(x,kpi)).slice(0,10),topMax=metricValue(topSales[0]||{c:0,o:0,s:0,p:0},kpi)||1
