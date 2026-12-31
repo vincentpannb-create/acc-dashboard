@@ -34,10 +34,10 @@ const data=[...snapshots.values()].flat()
 if(errors.length||!data.length)throw Error(errors.length?errors.join('\n'):'CSV 没有数据行')
 const columns=[...new Set(data.flatMap(Object.keys))]
 const packed=JSON.stringify(data.map(r=>columns.map(k=>r[k]??''))).replaceAll('<','\\u003c')
-const source='(()=>{const columns='+JSON.stringify(columns)+';return '+packed+'.map(values=>Object.fromEntries(columns.map((k,i)=>[k,values[i]])))})()'
+fs.writeFileSync('acc-data.js','window.ACC_DATA=(()=>{const columns='+JSON.stringify(columns)+';return '+packed+'.map(values=>Object.fromEntries(columns.map((k,i)=>[k,values[i]])))})()')
 const version=crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex')
 const app=read('app.js').replace("'__ACC_DATA_VERSION__'",()=>JSON.stringify(version)).replace("'__ACC_SOURCE_LOG__'",()=>JSON.stringify(inputs.map(p=>path.basename(p)).join(' + ')+' · '+data.length+' 行'))
-const html=read('view.html').replace('/*parser*/',()=>read('papaparse.min.js')).replace('/*icons*/',()=>JSON.stringify(icons)).replace('/*source*/',()=>source).replace('/*asinLibrary*/',()=>fs.existsSync('asin-library.json')?read('asin-library.json').replaceAll('<','\\u003c'):'{}').replace('/*app*/',()=>app)
+const html=read('view.html').replace('/*parser*/',()=>read('papaparse.min.js')).replace('/*icons*/',()=>JSON.stringify(icons)).replace('/*asinLibrary*/',()=>fs.existsSync('asin-library.json')?read('asin-library.json').replaceAll('<','\\u003c'):'{}').replace('/*app*/',()=>app)
 fs.writeFileSync(output,html)
 console.log('rows='+data.length+' bytes='+Buffer.byteLength(html)+' version='+version)}
 build()
