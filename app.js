@@ -25,14 +25,15 @@ function renderDatePicker(){let p=$('datePicker'),[y,m]=pickerMonth.split('-').m
 function openDatePicker(target,anchor){pickerTarget=target;pickerMonth=($(target).value||new Date().toISOString().slice(0,10)).slice(0,7);renderDatePicker();let p=$('datePicker'),r=anchor.getBoundingClientRect();p.hidden=false;p.style.left=Math.min(r.left,window.innerWidth-p.offsetWidth-8)+'px';p.style.top=Math.min(r.bottom+6,window.innerHeight-p.offsetHeight-8)+'px'}
 function closeDatePicker(){let p=$('datePicker');if(p)p.hidden=true;pickerTarget=''}
 function top10(rows,f){return groups(rows,r=>r[f]).sort((a,b)=>b.s-a.s).slice(0,10).map(x=>x.k)}
+function recentMonthRange(dates){if(!dates.length)return['',''];let hi=dates.at(-1),d=new Date(hi+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-29);let start=d.toISOString().slice(0,10);return[dates.find(x=>x>=start)||dates[0],hi]}
 function init(region=''){
 dims.forEach(x=>$(x).value='');options('region',top10(st.rows,'region'),x=>x,labels[0]);if(region)$('region').value=region;cascade(0)}
 function cascade(i){
 let a=st.rows
 dims.forEach((f,j)=>{if(j>i){$(f).value='';options(f,top10(a,f),v=>{if(f!=='campaign')return v;let [s,,n,b,e]=JSON.parse(v);return n+' · '+s+' · '+b+' 至 '+e},labels[j])}
 if($(f).value)a=a.filter(r=>r[f]===$(f).value)})
-curr=a;let dates=uniq(a,r=>r.d)
-$('from').value=dates[0]||'';$('to').value=dates.at(-1)||'';render()}
+curr=a;let dates=uniq(a,r=>r.d),range=recentMonthRange(dates)
+$('from').value=range[0];$('to').value=range[1];render()}
 function groups(rows,get){let g=new Map()
 for(const r of rows){let k=get(r);if(!g.has(k))g.set(k,{k,r,c:0,o:0,p:0,s:0});let a=g.get(k);for(const f of ['c','o','p','s'])a[f]+=r[f]}
 return [...g.values()]}
