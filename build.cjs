@@ -24,6 +24,7 @@ for(const input of inputs){
   const groups=new Map()
   for(const row of parsed.data){
     delete row['Campaign Subtitle'];delete row['活动名称']
+    if((row['店铺名']||'').trim()==='AMZ11-US')row['品牌名']='DIYtoolifz'
     const k=JSON.stringify([row['店铺名']||'默认店铺',row.Date,row.Country,row.Currency,row['Campaign Name'],row['Campaign Start Date'],row['Campaign End Date'],row['Creator Name']?.trim(),row.ASIN])
     if(!groups.has(k))groups.set(k,[])
     groups.get(k).push(row)
